@@ -1,52 +1,28 @@
 import ProductCard from "./ProductCard";
 import { useToast } from "@/hooks/use-toast";
-import redCar from "@assets/generated_images/red_sports_car_die-cast.png";
-import blackCar from "@assets/generated_images/black_muscle_car_die-cast.png";
-import silverCar from "@assets/generated_images/silver_racing_car_die-cast.png";
-import blueCar from "@assets/generated_images/blue_convertible_die-cast.png";
-import yellowCar from "@assets/generated_images/yellow_sports_car_die-cast.png";
-import greenCar from "@assets/generated_images/green_off-road_truck_die-cast.png";
+import { useQuery } from "@tanstack/react-query";
+import type { Product } from "@shared/schema";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCart } from "@/lib/cart-context";
 
 export default function Shop() {
   const { toast } = useToast();
+  const { addItem } = useCart();
 
-  const products = [
-    {
-      name: "Classic Red Sports Car",
-      price: 24.99,
-      image: redCar,
-    },
-    {
-      name: "Black Muscle Car",
-      price: 29.99,
-      image: blackCar,
-    },
-    {
-      name: "Silver Racing Legend",
-      price: 34.99,
-      image: silverCar,
-    },
-    {
-      name: "Blue Convertible Dream",
-      price: 22.99,
-      image: blueCar,
-    },
-    {
-      name: "Yellow Speed Demon",
-      price: 27.99,
-      image: yellowCar,
-    },
-    {
-      name: "Green Off-Road Beast",
-      price: 31.99,
-      image: greenCar,
-    },
-  ];
+  const { data: products, isLoading } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+  });
 
-  const handleAddToCart = (productName: string) => {
+  const handleAddToCart = (product: Product) => {
+    addItem({
+      id: product.id,
+      name: product.name,
+      price: parseFloat(product.price),
+      image: product.image,
+    });
     toast({
       title: "Added to Cart",
-      description: `${productName} has been added to your cart.`,
+      description: `${product.name} has been added to your cart.`,
     });
   };
 
@@ -62,15 +38,30 @@ export default function Shop() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {products.map((product) => (
-            <ProductCard
-              key={product.name}
-              {...product}
-              onAddToCart={() => handleAddToCart(product.name)}
-            />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="space-y-4">
+                <Skeleton className="aspect-square w-full" />
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-8 w-1/2" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            {products?.map((product) => (
+              <ProductCard
+                key={product.id}
+                name={product.name}
+                price={parseFloat(product.price)}
+                image={product.image}
+                onAddToCart={() => handleAddToCart(product)}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

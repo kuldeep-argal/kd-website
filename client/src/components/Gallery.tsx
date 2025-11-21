@@ -1,23 +1,15 @@
 import { useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import redCar from "@assets/generated_images/red_sports_car_die-cast.png";
-import blackCar from "@assets/generated_images/black_muscle_car_die-cast.png";
-import silverCar from "@assets/generated_images/silver_racing_car_die-cast.png";
-import blueCar from "@assets/generated_images/blue_convertible_die-cast.png";
-import yellowCar from "@assets/generated_images/yellow_sports_car_die-cast.png";
-import greenCar from "@assets/generated_images/green_off-road_truck_die-cast.png";
+import { useQuery } from "@tanstack/react-query";
+import type { Product } from "@shared/schema";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Gallery() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
-  const galleryImages = [
-    { src: redCar, name: "Classic Red Sports Car" },
-    { src: blackCar, name: "Black Muscle Car" },
-    { src: silverCar, name: "Silver Racing Legend" },
-    { src: blueCar, name: "Blue Convertible Dream" },
-    { src: yellowCar, name: "Yellow Speed Demon" },
-    { src: greenCar, name: "Green Off-Road Beast" },
-  ];
+  const { data: products, isLoading } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+  });
 
   return (
     <section id="gallery" className="py-20 bg-background">
@@ -31,27 +23,35 @@ export default function Gallery() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {galleryImages.map((image, index) => (
-            <div
-              key={index}
-              className="group relative aspect-square overflow-hidden rounded-lg bg-card border border-card-border cursor-pointer hover-elevate active-elevate-2 transition-all"
-              onClick={() => setSelectedImage(image.src)}
-              data-testid={`gallery-item-${index}`}
-            >
-              <img
-                src={image.src}
-                alt={image.name}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
-                <h3 className="text-white font-heading font-bold text-lg">
-                  {image.name}
-                </h3>
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => (
+              <Skeleton key={i} className="aspect-square w-full rounded-lg" />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {products?.map((product, index) => (
+              <div
+                key={product.id}
+                className="group relative aspect-square overflow-hidden rounded-lg bg-card border border-card-border cursor-pointer hover-elevate active-elevate-2 transition-all"
+                onClick={() => setSelectedImage(product.image)}
+                data-testid={`gallery-item-${index}`}
+              >
+                <img
+                  src={product.image}
+                  alt={product.name}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+                  <h3 className="text-white font-heading font-bold text-lg">
+                    {product.name}
+                  </h3>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>

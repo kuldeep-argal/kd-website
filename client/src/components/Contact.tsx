@@ -7,6 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { SiFacebook, SiInstagram, SiX } from "react-icons/si";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { InsertContactMessage } from "@shared/schema";
 
 export default function Contact() {
   const { toast } = useToast();
@@ -16,14 +19,29 @@ export default function Contact() {
     message: "",
   });
 
+  const contactMutation = useMutation({
+    mutationFn: async (data: InsertContactMessage) => {
+      return await apiRequest("/api/contact", "POST", data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Message Sent!",
+        description: "Thank you for contacting us. We'll get back to you soon.",
+      });
+      setFormData({ name: "", email: "", message: "" });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to send message. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Form submitted:", formData);
-    toast({
-      title: "Message Sent!",
-      description: "Thank you for contacting us. We'll get back to you soon.",
-    });
-    setFormData({ name: "", email: "", message: "" });
+    contactMutation.mutate(formData);
   };
 
   const socialLinks = [
@@ -96,9 +114,10 @@ export default function Contact() {
                 <Button
                   type="submit"
                   className="w-full bg-primary hover:bg-primary text-primary-foreground font-bold"
+                  disabled={contactMutation.isPending}
                   data-testid="button-submit-contact"
                 >
-                  Send Message
+                  {contactMutation.isPending ? "Sending..." : "Send Message"}
                 </Button>
               </form>
             </CardContent>
